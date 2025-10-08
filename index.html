@@ -18,13 +18,11 @@
             color: #fff;
         }
 
-        /* Completely new layout with sidebar design */
         .app-container {
             display: flex;
             height: 100vh;
         }
 
-        /* Left sidebar for registers and controls */
         .sidebar {
             width: 320px;
             background: linear-gradient(180deg, #001a33 0%, #000d1a 100%);
@@ -207,7 +205,6 @@
             cursor: not-allowed;
         }
 
-        /* Main content area */
         .main-content {
             flex: 1;
             display: flex;
@@ -234,7 +231,6 @@
             overflow: hidden;
         }
 
-        /* Memory section - left side of main content */
         .memory-panel {
             flex: 1;
             padding: 2rem;
@@ -300,7 +296,6 @@
             box-shadow: 0 0 10px rgba(0, 128, 255, 0.5);
         }
 
-        /* Execution log - right side of main content */
         .log-panel {
             width: 450px;
             background: #000000;
@@ -363,7 +358,6 @@
             color: #bb99ff;
         }
 
-        /* Custom scrollbar */
         ::-webkit-scrollbar {
             width: 10px;
             height: 10px;
@@ -409,9 +403,7 @@
     </style>
 </head>
 <body>
-    <!-- Complete redesign with sidebar layout -->
     <div class="app-container">
-        <!-- Left Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-header">
                 <h1>CPU SIMULATOR</h1>
@@ -462,14 +454,12 @@
             </div>
         </aside>
 
-        <!-- Main Content -->
         <main class="main-content">
             <div class="content-header">
                 <h2>Memory & Execution Monitor</h2>
             </div>
 
             <div class="content-body">
-                <!-- Memory Table -->
                 <div class="memory-panel">
                     <table class="memory-table">
                         <thead>
@@ -483,7 +473,6 @@
                     </table>
                 </div>
 
-                <!-- Execution Log -->
                 <div class="log-panel">
                     <div class="log-header">
                         <h3>Execution Trace</h3>
@@ -496,7 +485,6 @@
     </div>
 
     <script>
-        // CPU Simulator Class
         class CPUSimulator {
             constructor() {
                 this.registers = {
@@ -514,19 +502,16 @@
                 this.initializeProgram();
             }
 
-            // Initialize memory with sample program
             initializeProgram() {
-                // Based on the provided example
                 this.memory[0] = 'LOAD 5';
                 this.memory[1] = 'ADD 6';
                 this.memory[2] = 'STORE 7';
                 this.memory[3] = 'HLT';
-                this.memory[5] = 10;  // data
-                this.memory[6] = 20;  // data
-                this.memory[7] = 0;   // result location
+                this.memory[5] = 10;  
+                this.memory[6] = 20;  
+                this.memory[7] = 0;   
             }
 
-            // Fetch instruction from memory
             fetch() {
                 if (this.registers.PC >= this.memory.length) {
                     this.halted = true;
@@ -544,7 +529,6 @@
                 };
             }
 
-            // Decode instruction
             decode() {
                 const instruction = this.registers.IR;
 
@@ -567,7 +551,6 @@
                 };
             }
 
-            // Execute instruction
             execute(opcode, operand) {
                 let message = '';
 
@@ -619,7 +602,6 @@
                 };
             }
 
-            // Single step execution
             step() {
                 if (this.halted) {
                     return [{
@@ -630,23 +612,19 @@
 
                 const logs = [];
 
-                // Fetch
                 const fetchLog = this.fetch();
                 if (!fetchLog) return logs;
                 logs.push(fetchLog);
 
-                // Decode
                 const decodeLog = this.decode();
                 logs.push(decodeLog);
 
-                // Execute
                 const executeLog = this.execute(decodeLog.opcode, decodeLog.operand);
                 logs.push(executeLog);
 
                 return logs;
             }
 
-            // Reset CPU
             reset() {
                 this.registers = {
                     PC: 0,
@@ -661,7 +639,6 @@
             }
         }
 
-        // UI Controller
         class UIController {
             constructor() {
                 this.cpu = new CPUSimulator();
@@ -717,12 +694,10 @@
             }
 
             highlightMemory(address, type = 'active') {
-                // Remove all highlights
                 document.querySelectorAll('#memoryTable tr').forEach(row => {
                     row.classList.remove('active', 'reading', 'writing');
                 });
 
-                // Add new highlight
                 if (address !== null && address !== undefined) {
                     const row = document.getElementById(`mem-${address}`);
                     if (row) {
@@ -757,7 +732,6 @@
             }
 
             updateMemory(address, value) {
-                // Try to parse as number, otherwise keep as string (instruction)
                 const numValue = parseFloat(value);
                 this.cpu.memory[address] = isNaN(numValue) ? value : numValue;
                 this.addLog('info', `Memory[${address}] updated to: ${this.cpu.memory[address]}`);
@@ -850,7 +824,6 @@
             }
         }
 
-        // Initialize application
         const app = new UIController();
         app.addLog('info', 'CPU Simulator initialized. Ready to execute program.');
     </script>
