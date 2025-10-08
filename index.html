@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPU Instruction Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #000000;
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        /* Completely new layout with sidebar design */
+        .app-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Left sidebar for registers and controls */
+        .sidebar {
+            width: 320px;
+            background: linear-gradient(180deg, #001a33 0%, #000d1a 100%);
+            border-right: 2px solid #0066cc;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 4px 0 20px rgba(0, 102, 204, 0.3);
+        }
+
+        .sidebar-header {
+            padding: 2rem 1.5rem;
+            background: linear-gradient(135deg, #0066cc 0%, #004d99 100%);
+            border-bottom: 2px solid #0080ff;
+        }
+
+        .sidebar-header h1 {
+            font-size: 1.4rem;
+            margin-bottom: 0.3rem;
+            color: #fff;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .sidebar-header p {
+            font-size: 0.75rem;
+            color: #99ccff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .status-bar {
+            padding: 1rem 1.5rem;
+            background: #001a33;
+            border-bottom: 1px solid #003366;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.ready {
+            background: #00ff88;
+        }
+
+        .status-dot.running {
+            background: #ffaa00;
+        }
+
+        .status-dot.halted {
+            background: #ff3366;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .registers-section {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            color: #66b3ff;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        .register-item {
+            background: linear-gradient(135deg, #002b5c 0%, #001a3d 100%);
+            border: 1px solid #0066cc;
+            border-left: 4px solid #0080ff;
+            padding: 0.8rem 1rem;
+            margin-bottom: 0.8rem;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+
+        .register-item:hover {
+            border-left-width: 6px;
+            transform: translateX(2px);
+        }
+
+        .register-label {
+            font-size: 0.7rem;
+            color: #66b3ff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.3rem;
+        }
+
+        .register-display {
+            font-size: 1.3rem;
+            font-family: 'Courier New', monospace;
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        .controls-section {
+            padding: 1.5rem;
+            background: #000d1a;
+            border-top: 2px solid #003366;
+        }
+
+        .control-btn {
+            width: 100%;
+            padding: 0.9rem;
+            margin-bottom: 0.7rem;
+            border: 2px solid;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-step {
+            background: linear-gradient(135deg, #0066cc 0%, #0052a3 100%);
+            border-color: #0080ff;
+            color: white;
+        }
+
+        .btn-step:hover:not(:disabled) {
+            background: linear-gradient(135deg, #0080ff 0%, #0066cc 100%);
+            box-shadow: 0 0 20px rgba(0, 128, 255, 0.5);
+        }
+
+        .btn-run {
+            background: linear-gradient(135deg, #00aa66 0%, #008855 100%);
+            border-color: #00cc77;
+            color: white;
+        }
+
+        .btn-run:hover:not(:disabled) {
+            background: linear-gradient(135deg, #00cc77 0%, #00aa66 100%);
+            box-shadow: 0 0 20px rgba(0, 204, 119, 0.5);
+        }
+
+        .btn-edit {
+            background: linear-gradient(135deg, #cc6600 0%, #aa5500 100%);
+            border-color: #ff8800;
+            color: white;
+        }
+
+        .btn-edit:hover:not(:disabled) {
+            background: linear-gradient(135deg, #ff8800 0%, #cc6600 100%);
+            box-shadow: 0 0 20px rgba(255, 136, 0, 0.5);
+        }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #cc0033 0%, #990022 100%);
+            border-color: #ff0044;
+            color: white;
+        }
+
+        .btn-reset:hover:not(:disabled) {
+            background: linear-gradient(135deg, #ff0044 0%, #cc0033 100%);
+            box-shadow: 0 0 20px rgba(255, 0, 68, 0.5);
+        }
+
+        .control-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* Main content area */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #0a0a0a;
+        }
+
+        .content-header {
+            padding: 1.5rem 2rem;
+            background: linear-gradient(90deg, #001a33 0%, #000d1a 100%);
+            border-bottom: 2px solid #003366;
+        }
+
+        .content-header h2 {
+            font-size: 1.2rem;
+            color: #66b3ff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .content-body {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Memory section - left side of main content */
+        .memory-panel {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            border-right: 2px solid #003366;
+        }
+
+        .memory-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 0.5rem;
+        }
+
+        .memory-table th {
+            background: linear-gradient(135deg, #002b5c 0%, #001a3d 100%);
+            color: #66b3ff;
+            padding: 0.8rem;
+            text-align: left;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: 1px solid #0066cc;
+        }
+
+        .memory-table td {
+            background: #001a33;
+            padding: 0.8rem;
+            border: 1px solid #003366;
+            font-family: 'Courier New', monospace;
+            color: #99ccff;
+            transition: all 0.3s ease;
+        }
+
+        .memory-table tr.active td {
+            background: linear-gradient(135deg, #004d99 0%, #003366 100%);
+            border-color: #0080ff;
+            box-shadow: 0 0 15px rgba(0, 128, 255, 0.4);
+        }
+
+        .memory-table tr.reading td {
+            background: linear-gradient(135deg, #006699 0%, #004d73 100%);
+            border-color: #00aaff;
+        }
+
+        .memory-table tr.writing td {
+            background: linear-gradient(135deg, #009966 0%, #006644 100%);
+            border-color: #00cc88;
+        }
+
+        .memory-input {
+            width: 100%;
+            background: #000d1a;
+            border: 2px solid #0066cc;
+            color: #00ff88;
+            padding: 0.5rem;
+            font-family: 'Courier New', monospace;
+            border-radius: 4px;
+        }
+
+        .memory-input:focus {
+            outline: none;
+            border-color: #0080ff;
+            box-shadow: 0 0 10px rgba(0, 128, 255, 0.5);
+        }
+
+        /* Execution log - right side of main content */
+        .log-panel {
+            width: 450px;
+            background: #000000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .log-header {
+            padding: 1rem 1.5rem;
+            background: linear-gradient(135deg, #001a33 0%, #000d1a 100%);
+            border-bottom: 2px solid #003366;
+        }
+
+        .log-header h3 {
+            font-size: 0.9rem;
+            color: #66b3ff;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .log-content {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+        }
+
+        .log-line {
+            padding: 0.6rem 0.8rem;
+            margin-bottom: 0.5rem;
+            border-radius: 4px;
+            border-left: 3px solid;
+            background: #001a33;
+        }
+
+        .log-line.fetch {
+            border-left-color: #0080ff;
+            color: #66b3ff;
+        }
+
+        .log-line.decode {
+            border-left-color: #ffaa00;
+            color: #ffcc66;
+        }
+
+        .log-line.execute {
+            border-left-color: #00ff88;
+            color: #66ffaa;
+        }
+
+        .log-line.halt {
+            border-left-color: #ff3366;
+            color: #ff6699;
+            font-weight: bold;
+        }
+
+        .log-line.info {
+            border-left-color: #9966ff;
+            color: #bb99ff;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #000000;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #003366;
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0066cc;
+        }
+
+        @media (max-width: 1200px) {
+            .app-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 2px solid #0066cc;
+            }
+
+            .content-body {
+                flex-direction: column;
+            }
+
+            .memory-panel {
+                border-right: none;
+                border-bottom: 2px solid #003366;
+            }
+
+            .log-panel {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Complete redesign with sidebar layout -->
+    <div class="app-container">
+        <!-- Left Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>CPU SIMULATOR</h1>
+                <p>Instruction Cycle Monitor</p>
+            </div>
+
+            <div class="status-bar">
+                <div class="status-indicator">
+                    <span class="status-dot ready" id="statusDot"></span>
+                    <span id="statusText">READY</span>
+                </div>
+            </div>
+
+            <div class="registers-section">
+                <div class="section-title">System Registers</div>
+                
+                <div class="register-item">
+                    <div class="register-label">Program Counter</div>
+                    <div class="register-display" id="pc">0</div>
+                </div>
+
+                <div class="register-item">
+                    <div class="register-label">Accumulator</div>
+                    <div class="register-display" id="ac">0</div>
+                </div>
+
+                <div class="register-item">
+                    <div class="register-label">Instruction Register</div>
+                    <div class="register-display" id="ir">-</div>
+                </div>
+
+                <div class="register-item">
+                    <div class="register-label">Memory Address Register</div>
+                    <div class="register-display" id="mar">-</div>
+                </div>
+
+                <div class="register-item">
+                    <div class="register-label">Memory Data Register</div>
+                    <div class="register-display" id="mdr">-</div>
+                </div>
+            </div>
+
+            <div class="controls-section">
+                <button class="control-btn btn-step" id="stepBtn">▶ Step</button>
+                <button class="control-btn btn-run" id="runBtn">▶▶ Run All</button>
+                <button class="control-btn btn-edit" id="editBtn">✎ Edit Memory</button>
+                <button class="control-btn btn-reset" id="resetBtn">↻ Reset</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="content-header">
+                <h2>Memory & Execution Monitor</h2>
+            </div>
+
+            <div class="content-body">
+                <!-- Memory Table -->
+                <div class="memory-panel">
+                    <table class="memory-table">
+                        <thead>
+                            <tr>
+                                <th>Address</th>
+                                <th>Content</th>
+                            </tr>
+                        </thead>
+                        <tbody id="memoryTable">
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Execution Log -->
+                <div class="log-panel">
+                    <div class="log-header">
+                        <h3>Execution Trace</h3>
+                    </div>
+                    <div class="log-content" id="executionLog">
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // CPU Simulator Class
+        class CPUSimulator {
+            constructor() {
+                this.registers = {
+                    PC: 0,
+                    AC: 0,
+                    IR: null,
+                    MAR: null,
+                    MDR: null
+                };
+
+                this.memory = new Array(16).fill(0);
+                this.halted = false;
+                this.isRunning = false;
+
+                this.initializeProgram();
+            }
+
+            // Initialize memory with sample program
+            initializeProgram() {
+                // Based on the provided example
+                this.memory[0] = 'LOAD 5';
+                this.memory[1] = 'ADD 6';
+                this.memory[2] = 'STORE 7';
+                this.memory[3] = 'HLT';
+                this.memory[5] = 10;  // data
+                this.memory[6] = 20;  // data
+                this.memory[7] = 0;   // result location
+            }
+
+            // Fetch instruction from memory
+            fetch() {
+                if (this.registers.PC >= this.memory.length) {
+                    this.halted = true;
+                    return null;
+                }
+
+                this.registers.MAR = this.registers.PC;
+                this.registers.MDR = this.memory[this.registers.MAR];
+                this.registers.IR = this.registers.MDR;
+                this.registers.PC++;
+
+                return {
+                    stage: 'fetch',
+                    message: `Fetched instruction from address ${this.registers.MAR}: ${this.registers.IR}`
+                };
+            }
+
+            // Decode instruction
+            decode() {
+                const instruction = this.registers.IR;
+
+                if (typeof instruction !== 'string') {
+                    return {
+                        stage: 'decode',
+                        message: `Invalid instruction: ${instruction}`
+                    };
+                }
+
+                const parts = instruction.split(' ');
+                const opcode = parts[0];
+                const operand = parts[1] ? parseInt(parts[1]) : null;
+
+                return {
+                    stage: 'decode',
+                    message: `Decoded: ${opcode}${operand !== null ? ' ' + operand : ''}`,
+                    opcode,
+                    operand
+                };
+            }
+
+            // Execute instruction
+            execute(opcode, operand) {
+                let message = '';
+
+                switch(opcode) {
+                    case 'LOAD':
+                        this.registers.MAR = operand;
+                        this.registers.MDR = this.memory[operand];
+                        this.registers.AC = this.registers.MDR;
+                        message = `Loaded ${this.registers.AC} from memory[${operand}] into AC`;
+                        break;
+
+                    case 'STORE':
+                        this.registers.MAR = operand;
+                        this.registers.MDR = this.registers.AC;
+                        this.memory[operand] = this.registers.MDR;
+                        message = `Stored AC value (${this.registers.AC}) into memory[${operand}]`;
+                        break;
+
+                    case 'ADD':
+                        this.registers.MAR = operand;
+                        this.registers.MDR = this.memory[operand];
+                        this.registers.AC += this.registers.MDR;
+                        message = `Added ${this.registers.MDR} from memory[${operand}] to AC. New AC: ${this.registers.AC}`;
+                        break;
+
+                    case 'SUB':
+                        this.registers.MAR = operand;
+                        this.registers.MDR = this.memory[operand];
+                        this.registers.AC -= this.registers.MDR;
+                        message = `Subtracted ${this.registers.MDR} from memory[${operand}] from AC. New AC: ${this.registers.AC}`;
+                        break;
+
+                    case 'HLT':
+                        this.halted = true;
+                        message = 'Program halted';
+                        return {
+                            stage: 'halt',
+                            message
+                        };
+
+                    default:
+                        message = `Unknown instruction: ${opcode}`;
+                }
+
+                return {
+                    stage: 'execute',
+                    message,
+                    memoryAccess: operand
+                };
+            }
+
+            // Single step execution
+            step() {
+                if (this.halted) {
+                    return [{
+                        stage: 'halt',
+                        message: 'CPU already halted'
+                    }];
+                }
+
+                const logs = [];
+
+                // Fetch
+                const fetchLog = this.fetch();
+                if (!fetchLog) return logs;
+                logs.push(fetchLog);
+
+                // Decode
+                const decodeLog = this.decode();
+                logs.push(decodeLog);
+
+                // Execute
+                const executeLog = this.execute(decodeLog.opcode, decodeLog.operand);
+                logs.push(executeLog);
+
+                return logs;
+            }
+
+            // Reset CPU
+            reset() {
+                this.registers = {
+                    PC: 0,
+                    AC: 0,
+                    IR: null,
+                    MAR: null,
+                    MDR: null
+                };
+                this.halted = false;
+                this.isRunning = false;
+                this.initializeProgram();
+            }
+        }
+
+        // UI Controller
+        class UIController {
+            constructor() {
+                this.cpu = new CPUSimulator();
+                this.editMode = false;
+                this.initializeUI();
+                this.attachEventListeners();
+            }
+
+            initializeUI() {
+                this.updateRegisters();
+                this.renderMemory();
+                this.updateStatus();
+            }
+
+            updateRegisters() {
+                document.getElementById('pc').textContent = this.cpu.registers.PC;
+                document.getElementById('ac').textContent = this.cpu.registers.AC;
+                document.getElementById('ir').textContent = this.cpu.registers.IR || '-';
+                document.getElementById('mar').textContent = this.cpu.registers.MAR !== null ? this.cpu.registers.MAR : '-';
+                document.getElementById('mdr').textContent = this.cpu.registers.MDR !== null ? this.cpu.registers.MDR : '-';
+            }
+
+            renderMemory() {
+                const table = document.getElementById('memoryTable');
+                table.innerHTML = '';
+
+                this.cpu.memory.forEach((value, index) => {
+                    const row = document.createElement('tr');
+                    row.id = `mem-${index}`;
+                    
+                    if (this.editMode) {
+                        row.innerHTML = `
+                            <td>${index}</td>
+                            <td>
+                                <input type="text" 
+                                       class="memory-input" 
+                                       value="${value}" 
+                                       data-address="${index}">
+                            </td>
+                        `;
+                        
+                        const input = row.querySelector('input');
+                        input.addEventListener('change', (e) => this.updateMemory(index, e.target.value));
+                    } else {
+                        row.innerHTML = `
+                            <td>${index}</td>
+                            <td>${value}</td>
+                        `;
+                    }
+                    
+                    table.appendChild(row);
+                });
+            }
+
+            highlightMemory(address, type = 'active') {
+                // Remove all highlights
+                document.querySelectorAll('#memoryTable tr').forEach(row => {
+                    row.classList.remove('active', 'reading', 'writing');
+                });
+
+                // Add new highlight
+                if (address !== null && address !== undefined) {
+                    const row = document.getElementById(`mem-${address}`);
+                    if (row) {
+                        row.classList.add(type);
+                    }
+                }
+            }
+
+            addLog(stage, message) {
+                const log = document.getElementById('executionLog');
+                const entry = document.createElement('div');
+                entry.className = `log-line ${stage}`;
+                entry.textContent = message;
+                log.appendChild(entry);
+                log.scrollTop = log.scrollHeight;
+            }
+
+            updateStatus() {
+                const statusText = document.getElementById('statusText');
+                const statusDot = document.getElementById('statusDot');
+                
+                if (this.cpu.halted) {
+                    statusText.textContent = 'HALTED';
+                    statusDot.className = 'status-dot halted';
+                } else if (this.cpu.isRunning) {
+                    statusText.textContent = 'RUNNING';
+                    statusDot.className = 'status-dot running';
+                } else {
+                    statusText.textContent = 'READY';
+                    statusDot.className = 'status-dot ready';
+                }
+            }
+
+            updateMemory(address, value) {
+                // Try to parse as number, otherwise keep as string (instruction)
+                const numValue = parseFloat(value);
+                this.cpu.memory[address] = isNaN(numValue) ? value : numValue;
+                this.addLog('info', `Memory[${address}] updated to: ${this.cpu.memory[address]}`);
+            }
+
+            toggleEditMode() {
+                this.editMode = !this.editMode;
+                const editBtn = document.getElementById('editBtn');
+                const stepBtn = document.getElementById('stepBtn');
+                const runBtn = document.getElementById('runBtn');
+
+                if (this.editMode) {
+                    editBtn.textContent = '✓ Save';
+                    stepBtn.disabled = true;
+                    runBtn.disabled = true;
+                    this.addLog('info', 'Edit mode enabled.');
+                } else {
+                    editBtn.textContent = '✎ Edit Memory';
+                    stepBtn.disabled = false;
+                    runBtn.disabled = false;
+                    this.addLog('info', 'Changes saved.');
+                }
+
+                this.renderMemory();
+            }
+
+            async step() {
+                if (this.cpu.halted) {
+                    this.addLog('halt', 'CPU is already halted. Press Reset to restart.');
+                    return;
+                }
+
+                const logs = this.cpu.step();
+
+                for (const log of logs) {
+                    this.addLog(log.stage, log.message);
+
+                    if (log.memoryAccess !== undefined) {
+                        this.highlightMemory(log.memoryAccess, log.stage === 'execute' ? 'writing' : 'reading');
+                    }
+
+                    await this.delay(300);
+                }
+
+                this.updateRegisters();
+                this.renderMemory();
+                this.updateStatus();
+            }
+
+            async runAll() {
+                if (this.cpu.isRunning || this.cpu.halted) return;
+
+                this.cpu.isRunning = true;
+                this.updateStatus();
+                document.getElementById('runBtn').disabled = true;
+                document.getElementById('stepBtn').disabled = true;
+
+                while (!this.cpu.halted) {
+                    await this.step();
+                    await this.delay(500);
+                }
+
+                this.cpu.isRunning = false;
+                document.getElementById('runBtn').disabled = false;
+                document.getElementById('stepBtn').disabled = false;
+            }
+
+            reset() {
+                this.cpu.reset();
+                this.editMode = false;
+                document.getElementById('editBtn').textContent = '✎ Edit Memory';
+                this.updateRegisters();
+                this.renderMemory();
+                this.updateStatus();
+                document.getElementById('executionLog').innerHTML = '';
+                this.addLog('info', 'CPU reset. Ready to execute program.');
+                document.getElementById('runBtn').disabled = false;
+                document.getElementById('stepBtn').disabled = false;
+            }
+
+            delay(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+
+            attachEventListeners() {
+                document.getElementById('stepBtn').addEventListener('click', () => this.step());
+                document.getElementById('runBtn').addEventListener('click', () => this.runAll());
+                document.getElementById('editBtn').addEventListener('click', () => this.toggleEditMode());
+                document.getElementById('resetBtn').addEventListener('click', () => this.reset());
+            }
+        }
+
+        // Initialize application
+        const app = new UIController();
+        app.addLog('info', 'CPU Simulator initialized. Ready to execute program.');
+    </script>
+</body>
+</html>
